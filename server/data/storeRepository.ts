@@ -9,7 +9,7 @@ import {
   DEFAULT_SLIDES,
   ProductRecord,
   StoreConfigRecord,
-} from './defaults';
+} from './defaults.js';
 
 export type StorageMode = 'postgres' | 'local-json';
 
@@ -64,7 +64,9 @@ interface LocalDatabaseSchema {
 }
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const LOCAL_DB_PATH = path.join(currentDir, 'local-db.json');
+const LOCAL_DB_PATH = process.env.VERCEL
+  ? path.join('/tmp', 'emilyy-local-db.json')
+  : path.join(currentDir, 'local-db.json');
 
 const globalForPrisma = globalThis as unknown as {
   __emilyyPrisma?: PrismaClient;

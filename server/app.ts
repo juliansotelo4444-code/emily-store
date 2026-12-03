@@ -1,7 +1,7 @@
 import express, { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import storeRoutes from './routes/store';
+import storeRoutes from './routes/store.js';
 
 dotenv.config();
 

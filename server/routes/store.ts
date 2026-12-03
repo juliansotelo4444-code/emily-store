@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response, Router } from 'express';
-import { DEFAULT_PRODUCT_IMAGE } from '../data/defaults';
+import { DEFAULT_PRODUCT_IMAGE } from '../data/defaults.js';
 import {
   createProduct,
   createSlide,
@@ -11,7 +11,7 @@ import {
   UpdateConfigInput,
   updateProduct,
   UpdateProductInput,
-} from '../data/storeRepository';
+} from '../data/storeRepository.js';
 
 const router = Router();
 

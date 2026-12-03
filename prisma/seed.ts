@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import { PrismaClient } from '@prisma/client';
-import { DEFAULT_CONFIG, DEFAULT_PRODUCTS, DEFAULT_SLIDES } from '../server/data/defaults';
+import { DEFAULT_CONFIG, DEFAULT_PRODUCTS, DEFAULT_SLIDES } from '../server/data/defaults.js';
 
 dotenv.config();
 
