@@ -59,7 +59,7 @@ const DEFAULT_STORE_CONFIG: StoreConfig = {
   noticeText:
     'Envíos gratis superando los $40.000 — Entregas inmediatas en Merlo y envíos a todo el país',
   noticeActive: true,
-  whatsappPhone: '5491100000000',
+  whatsappPhone: '5491126237750',
 };
 
 function loadInitialCart(): CartItem[] {
@@ -136,7 +136,7 @@ export default function App() {
   // Admin drafts & modals
   const [noticeDraft, setNoticeDraft] = useState<string>(DEFAULT_STORE_CONFIG.noticeText);
   const [whatsappDraft, setWhatsappDraft] = useState<string>(
-    DEFAULT_STORE_CONFIG.whatsappPhone || '5491100000000'
+    DEFAULT_STORE_CONFIG.whatsappPhone || '5491126237750'
   );
   const [isSavingConfig, setIsSavingConfig] = useState<boolean>(false);
 
@@ -185,7 +185,7 @@ export default function App() {
       setProducts(data.products);
       setStorageMode(data.storageMode);
       setNoticeDraft(data.config.noticeText);
-      setWhatsappDraft(data.config.whatsappPhone || '5491100000000');
+      setWhatsappDraft(data.config.whatsappPhone || '5491126237750');
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'No se pudo cargar la tienda.';
@@ -323,8 +323,8 @@ export default function App() {
 
   const handleCheckoutWhatsApp = () => {
     if (cart.length === 0) return;
-    const rawPhone = (config.whatsappPhone || '5491100000000').replace(/\D/g, '');
-    const phone = rawPhone || '5491100000000';
+    const rawPhone = (config.whatsappPhone || '5491126237750').replace(/\D/g, '');
+    const phone = rawPhone || '5491126237750';
 
     const itemsText = cart
       .map(

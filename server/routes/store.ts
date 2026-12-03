@@ -16,7 +16,7 @@ import {
 const router = Router();
 
 function getConfiguredAdminPin(): string {
-  return process.env.ADMIN_PIN?.trim() || '1234';
+  return process.env.ADMIN_PIN?.trim() || '';
 }
 
 function isValidHttpUrl(value: unknown): value is string {
@@ -50,9 +50,17 @@ function getParamId(req: Request): string {
 }
 
 function requireAdminPin(req: Request, res: Response, next: NextFunction): void {
+  const configuredPin = getConfiguredAdminPin();
+  if (!configuredPin) {
+    res
+      .status(503)
+      .json({ error: 'Contraseña de administrador no configurada en el servidor.' });
+    return;
+  }
+
   const pin = req.header('x-admin-pin')?.trim();
-  if (!pin || pin !== getConfiguredAdminPin()) {
-    res.status(401).json({ error: 'PIN de administrador inválido' });
+  if (!pin || pin !== configuredPin) {
+    res.status(401).json({ error: 'Contraseña de administrador inválida.' });
     return;
   }
   next();
@@ -63,9 +71,17 @@ router.get('/health', (_req, res) => {
 });
 
 router.post('/admin/auth', (req, res) => {
+  const configuredPin = getConfiguredAdminPin();
+  if (!configuredPin) {
+    res
+      .status(503)
+      .json({ error: 'Contraseña de administrador no configurada en el servidor.' });
+    return;
+  }
+
   const pin = typeof req.body?.pin === 'string' ? req.body.pin.trim() : '';
-  if (!pin || pin !== getConfiguredAdminPin()) {
-    res.status(401).json({ error: 'PIN de administrador inválido' });
+  if (!pin || pin !== configuredPin) {
+    res.status(401).json({ error: 'Contraseña de administrador inválida.' });
     return;
   }
   res.json({ ok: true });
