@@ -19,10 +19,19 @@ function getConfiguredAdminPin(): string {
   return process.env.ADMIN_PIN?.trim() || '';
 }
 
-function isValidHttpUrl(value: unknown): value is string {
-  if (typeof value !== 'string' || !value.trim()) return false;
+const MAX_IMAGE_DATA_URL_LENGTH = 3_000_000;
+const IMAGE_DATA_URL_REGEX =
+  /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+
+function isValidImageSource(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (IMAGE_DATA_URL_REGEX.test(trimmed)) {
+    return trimmed.length <= MAX_IMAGE_DATA_URL_LENGTH;
+  }
   try {
-    const parsed = new URL(value.trim());
+    const parsed = new URL(trimmed);
     return parsed.protocol === 'http:' || parsed.protocol === 'https:';
   } catch {
     return false;
@@ -145,8 +154,10 @@ router.put('/admin/config', requireAdminPin, async (req, res, next) => {
 router.post('/admin/slides', requireAdminPin, async (req, res, next) => {
   try {
     const body = req.body ?? {};
-    if (!isValidHttpUrl(body.imageUrl)) {
-      res.status(400).json({ error: 'La URL de la imagen del carrusel debe ser válida (http/https).' });
+    if (!isValidImageSource(body.imageUrl)) {
+      res.status(400).json({
+        error: 'Ingresá una URL válida (http/https) o subí una imagen (JPG, PNG, WEBP, GIF).',
+      });
       return;
     }
 
@@ -208,8 +219,10 @@ router.post('/admin/products', requireAdminPin, async (req, res, next) => {
 
     let imageUrl = DEFAULT_PRODUCT_IMAGE;
     if (typeof body.imageUrl === 'string' && body.imageUrl.trim()) {
-      if (!isValidHttpUrl(body.imageUrl)) {
-        res.status(400).json({ error: 'La URL de la imagen debe comenzar con http:// o https://.' });
+      if (!isValidImageSource(body.imageUrl)) {
+        res.status(400).json({
+          error: 'Ingresá una URL válida (http/https) o subí una imagen (JPG, PNG, WEBP, GIF).',
+        });
         return;
       }
       imageUrl = body.imageUrl.trim();
@@ -286,8 +299,10 @@ router.put('/admin/products/:id', requireAdminPin, async (req, res, next) => {
 
     if (body.imageUrl !== undefined) {
       if (typeof body.imageUrl === 'string' && body.imageUrl.trim()) {
-        if (!isValidHttpUrl(body.imageUrl)) {
-          res.status(400).json({ error: 'La URL de la imagen debe comenzar con http:// o https://.' });
+        if (!isValidImageSource(body.imageUrl)) {
+          res.status(400).json({
+            error: 'Ingresá una URL válida (http/https) o subí una imagen (JPG, PNG, WEBP, GIF).',
+          });
           return;
         }
         payload.imageUrl = body.imageUrl.trim();

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -19,6 +19,7 @@ import {
   ShoppingBag,
   Trash2,
   Truck,
+  Upload,
   X,
   AlertCircle,
 } from 'lucide-react';
@@ -40,6 +41,7 @@ import {
   StorageMode,
   StoreConfig,
 } from './types/store';
+import { compressImageFile } from './utils/imageUpload';
 
 const CART_STORAGE_KEY = 'emilyy_cart';
 const ADMIN_PIN_STORAGE_KEY = 'emilyy_admin_pin';
@@ -141,16 +143,22 @@ export default function App() {
   const [isSavingConfig, setIsSavingConfig] = useState<boolean>(false);
 
   const [newSlideUrl, setNewSlideUrl] = useState<string>('');
+  const [newSlideUploadData, setNewSlideUploadData] = useState<string>('');
   const [newSlideTitle, setNewSlideTitle] = useState<string>('');
   const [newSlideSubtitle, setNewSlideSubtitle] = useState<string>('');
+  const [isProcessingSlideImg, setIsProcessingSlideImg] = useState<boolean>(false);
   const [isAddingSlide, setIsAddingSlide] = useState<boolean>(false);
 
   const [isProductModalOpen, setIsProductModalOpen] = useState<boolean>(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [isProcessingProductImg, setIsProcessingProductImg] = useState<boolean>(false);
   const [isSavingProduct, setIsSavingProduct] = useState<boolean>(false);
   const [confirmDeleteProduct, setConfirmDeleteProduct] = useState<Product | null>(null);
   const [busyProductId, setBusyProductId] = useState<string | null>(null);
   const [busySlideId, setBusySlideId] = useState<string | null>(null);
+
+  const slideFileInputRef = useRef<HTMLInputElement | null>(null);
+  const productFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [prodForm, setProdForm] = useState({
     name: '',
@@ -435,18 +443,46 @@ export default function App() {
     }
   };
 
+  const handleSlideFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setIsProcessingSlideImg(true);
+    try {
+      const dataUrl = await compressImageFile(file, {
+        maxWidth: 1400,
+        maxHeight: 900,
+      });
+      setNewSlideUploadData(dataUrl);
+      setNewSlideUrl('');
+      showToast('Foto del carrusel lista para agregar.');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'No se pudo procesar la foto.',
+        'error'
+      );
+    } finally {
+      setIsProcessingSlideImg(false);
+    }
+  };
+
   const handleAddSlide = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newSlideUrl.trim()) return;
+    const imageSource = newSlideUploadData || newSlideUrl.trim();
+    if (!imageSource) {
+      showToast('Subí una foto o pegá una URL de imagen.', 'error');
+      return;
+    }
     setIsAddingSlide(true);
     try {
       const created = await createSlide(adminPin, {
-        imageUrl: newSlideUrl.trim(),
+        imageUrl: imageSource,
         title: newSlideTitle.trim() || 'NUEVO INGRESO',
         subtitle: newSlideSubtitle.trim() || 'Emilyy Store Merch',
       });
       setSlides((prev) => [...prev, created]);
       setNewSlideUrl('');
+      setNewSlideUploadData('');
       setNewSlideTitle('');
       setNewSlideSubtitle('');
       showToast('Imagen agregada al carrusel.');
@@ -499,6 +535,28 @@ export default function App() {
       isNew: prod.isNew,
     });
     setIsProductModalOpen(true);
+  };
+
+  const handleProductFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setIsProcessingProductImg(true);
+    try {
+      const dataUrl = await compressImageFile(file, {
+        maxWidth: 900,
+        maxHeight: 900,
+      });
+      setProdForm((prev) => ({ ...prev, imageUrl: dataUrl }));
+      showToast('Foto del producto cargada.');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'No se pudo procesar la foto.',
+        'error'
+      );
+    } finally {
+      setIsProcessingProductImg(false);
+    }
   };
 
   const handleSaveProduct = async (e: React.FormEvent) => {
@@ -1040,41 +1098,105 @@ export default function App() {
                   ))}
                 </div>
 
-                <form onSubmit={handleAddSlide} className="grid sm:grid-cols-4 gap-2 pt-2">
-                  <input
-                    type="url"
-                    required
-                    value={newSlideUrl}
-                    onChange={(e) => setNewSlideUrl(e.target.value)}
-                    placeholder="URL de la foto..."
-                    className="bg-[#120d18] border border-[#b589f5]/30 rounded-xl px-3 py-2 text-xs text-white sm:col-span-2"
-                  />
-                  <input
-                    type="text"
-                    value={newSlideTitle}
-                    onChange={(e) => setNewSlideTitle(e.target.value)}
-                    placeholder="Título (opcional)"
-                    className="bg-[#120d18] border border-[#b589f5]/30 rounded-xl px-3 py-2 text-xs text-white"
-                  />
-                  <input
-                    type="text"
-                    value={newSlideSubtitle}
-                    onChange={(e) => setNewSlideSubtitle(e.target.value)}
-                    placeholder="Subtítulo (opcional)"
-                    className="bg-[#120d18] border border-[#b589f5]/30 rounded-xl px-3 py-2 text-xs text-white sm:col-span-3"
-                  />
-                  <button
-                    type="submit"
-                    disabled={isAddingSlide}
-                    className="py-2 px-4 rounded-xl bg-[#b589f5] hover:bg-[#c8a4fa] disabled:opacity-60 text-[#120d18] font-bold text-xs flex items-center justify-center gap-1.5 transition"
-                  >
-                    {isAddingSlide ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Plus className="w-4 h-4" />
-                    )}
-                    Agregar foto
-                  </button>
+                <form onSubmit={handleAddSlide} className="space-y-3 pt-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="url"
+                      value={newSlideUrl}
+                      onChange={(e) => {
+                        setNewSlideUrl(e.target.value);
+                        if (newSlideUploadData) setNewSlideUploadData('');
+                      }}
+                      placeholder={
+                        newSlideUploadData
+                          ? 'Foto subida desde tu dispositivo (o pegá una URL)'
+                          : 'Pegá la URL de la foto (https://...)'
+                      }
+                      className="flex-1 bg-[#120d18] border border-[#b589f5]/30 rounded-xl px-3 py-2 text-xs text-white"
+                    />
+                    <input
+                      ref={slideFileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => void handleSlideFileChange(e)}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={isProcessingSlideImg}
+                      onClick={() => slideFileInputRef.current?.click()}
+                      className="py-2 px-4 rounded-xl border border-[#b589f5]/50 text-[#e9d8fd] hover:bg-[#b589f5]/15 disabled:opacity-60 font-semibold text-xs flex items-center justify-center gap-1.5 transition shrink-0"
+                    >
+                      {isProcessingSlideImg ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          Procesando...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-3.5 h-3.5" />
+                          Subir foto
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {(newSlideUploadData || newSlideUrl.trim()) && (
+                    <div className="flex items-center gap-3 bg-[#120d18] border border-[#b589f5]/25 rounded-xl p-2.5">
+                      <img
+                        src={newSlideUploadData || newSlideUrl.trim()}
+                        alt="Vista previa del carrusel"
+                        className="w-28 aspect-video rounded-lg object-cover bg-[#1b1424]"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs text-[#d7bbfc] font-medium truncate">
+                          {newSlideUploadData
+                            ? 'Foto lista desde tu dispositivo'
+                            : 'Vista previa desde URL'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewSlideUploadData('');
+                          setNewSlideUrl('');
+                        }}
+                        className="p-1.5 rounded-lg text-[#a393b8] hover:text-white hover:bg-[#b589f5]/15 transition"
+                        title="Quitar foto"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="grid sm:grid-cols-3 gap-2">
+                    <input
+                      type="text"
+                      value={newSlideTitle}
+                      onChange={(e) => setNewSlideTitle(e.target.value)}
+                      placeholder="Título (opcional)"
+                      className="bg-[#120d18] border border-[#b589f5]/30 rounded-xl px-3 py-2 text-xs text-white"
+                    />
+                    <input
+                      type="text"
+                      value={newSlideSubtitle}
+                      onChange={(e) => setNewSlideSubtitle(e.target.value)}
+                      placeholder="Subtítulo (opcional)"
+                      className="bg-[#120d18] border border-[#b589f5]/30 rounded-xl px-3 py-2 text-xs text-white"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isAddingSlide || isProcessingSlideImg}
+                      className="py-2 px-4 rounded-xl bg-[#b589f5] hover:bg-[#c8a4fa] disabled:opacity-60 text-[#120d18] font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                    >
+                      {isAddingSlide ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Plus className="w-4 h-4" />
+                      )}
+                      Agregar foto
+                    </button>
+                  </div>
                 </form>
               </section>
 
@@ -1440,13 +1562,70 @@ export default function App() {
               />
             </div>
 
-            <input
-              type="url"
-              value={prodForm.imageUrl}
-              onChange={(e) => setProdForm({ ...prodForm, imageUrl: e.target.value })}
-              placeholder="URL de la imagen del producto"
-              className="w-full bg-[#120d18] border border-[#b589f5]/30 rounded-xl px-3 py-2 text-xs text-white"
-            />
+            <div className="space-y-2">
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  value={prodForm.imageUrl.startsWith('data:image/') ? '' : prodForm.imageUrl}
+                  onChange={(e) => setProdForm({ ...prodForm, imageUrl: e.target.value })}
+                  placeholder={
+                    prodForm.imageUrl.startsWith('data:image/')
+                      ? 'Foto subida desde tu dispositivo (o pegá una nueva URL)'
+                      : 'URL de la imagen o subí una foto'
+                  }
+                  className="flex-1 bg-[#120d18] border border-[#b589f5]/30 rounded-xl px-3 py-2 text-xs text-white"
+                />
+                <input
+                  ref={productFileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => void handleProductFileChange(e)}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={isProcessingProductImg}
+                  onClick={() => productFileInputRef.current?.click()}
+                  className="px-3 py-2 rounded-xl border border-[#b589f5]/50 text-[#e9d8fd] hover:bg-[#b589f5]/15 disabled:opacity-60 font-semibold text-xs flex items-center gap-1.5 transition shrink-0"
+                >
+                  {isProcessingProductImg ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Procesando...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-3.5 h-3.5" />
+                      Subir foto
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {prodForm.imageUrl && (
+                <div className="flex items-center justify-between gap-3 bg-[#120d18] border border-[#b589f5]/25 rounded-xl p-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={prodForm.imageUrl}
+                      alt="Vista previa del producto"
+                      className="w-14 h-14 rounded-lg object-cover bg-[#1b1424] shrink-0"
+                    />
+                    <span className="text-[11px] text-[#d7bbfc] truncate">
+                      {prodForm.imageUrl.startsWith('data:image/')
+                        ? 'Imagen subida desde tu dispositivo'
+                        : 'Imagen desde URL'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setProdForm({ ...prodForm, imageUrl: '' })}
+                    className="text-[11px] px-2.5 py-1 rounded-lg border border-rose-500/30 text-rose-300 hover:bg-rose-500/15 transition shrink-0"
+                  >
+                    Quitar foto
+                  </button>
+                </div>
+              )}
+            </div>
 
             <textarea
               rows={2}
