@@ -1,0 +1,40 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model StoreConfig {
+  id            Int      @id @default(1)
+  noticeText    String   @default("Envíos gratis superando los $40.000")
+  noticeActive  Boolean  @default(true)
+  whatsappPhone String   @default("5491100000000")
+  updatedAt     DateTime @updatedAt
+}
+
+model CarouselSlide {
+  id        String   @id @default(cuid())
+  imageUrl  String
+  title     String?
+  subtitle  String?
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Product {
+  id           String   @id @default(cuid())
+  name         String
+  price        Float
+  artist       String   // Ej: "AIRBAG", "M. BECERRA", "PERSONALIZADO"
+  category     String   // Ej: "PRENDAS", "BUZOS", "ACCESORIOS"
+  imageUrl     String
+  sizes        String[] // Ej: ["S", "M", "L", "XL"]
+  observations String?
+  inStock      Boolean  @default(true)
+  isNew        Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}

@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment
+.env
+.env.local
+
+# Local fallback database
+server/data/local-db.json
+
+# Vercel
+.vercel/
