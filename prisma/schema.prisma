@@ -13,6 +13,15 @@ model StoreConfig {
   noticeText    String   @default("Envíos gratis superando los $40.000")
   noticeActive  Boolean  @default(true)
   whatsappPhone String   @default("5491100000000")
+  categories    String[] @default(["AIRBAG", "M. BECERRA", "PERSONALIZADO", "BUZOS", "ACCESORIOS"])
+  aboutTitle    String   @default("¿Quiénes somos?")
+  aboutText     String   @default("Somos EMILYY STORE, una tienda dedicada al merchandising de tus artistas favoritos y prendas personalizadas. Trabajamos con entregas inmediatas en Merlo y envíos a todo el país.")
+  aboutImageUrl String?
+  theme         String   @default("rose-y2k")
+  instagramUrl  String?  @default("https://www.instagram.com/emilyystore_?fqnt=ZXhqMzdjamI1dDY5")
+  tiktokUrl     String?
+  spotifyUrl    String?
+  sizeGuide     String?
   updatedAt     DateTime @updatedAt
 }
 
@@ -26,16 +35,72 @@ model CarouselSlide {
 }
 
 model Product {
-  id           String   @id @default(cuid())
-  name         String
-  price        Float
-  artist       String   // Ej: "AIRBAG", "M. BECERRA", "PERSONALIZADO"
-  category     String   // Ej: "PRENDAS", "BUZOS", "ACCESORIOS"
-  imageUrl     String
-  sizes        String[] // Ej: ["S", "M", "L", "XL"]
-  observations String?
-  inStock      Boolean  @default(true)
-  isNew        Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id             String   @id @default(cuid())
+  name           String
+  price          Float
+  compareAtPrice Float?
+  artist         String   // Ej: "AIRBAG", "M. BECERRA", "PERSONALIZADO"
+  category       String   // Ej: "PRENDAS", "BUZOS", "ACCESORIOS"
+  imageUrl       String
+  galleryUrls    String[] @default([])
+  sizes          String[] // Ej: ["S", "M", "L", "XL"]
+  observations   String?
+  inStock        Boolean  @default(true)
+  isNew          Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Inquiry {
+  id        String   @id @default(cuid())
+  type      String   // "PREGUNTA" | "QUEJA"
+  name      String
+  contact   String?
+  message   String
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Coupon {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  discountPercent Int
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+}
+
+model FaqItem {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Order {
+  id             String   @id @default(cuid())
+  customerName   String
+  postalCode     String?
+  paymentMethod  String
+  itemsJson      String
+  subtotal       Float
+  discountAmount Float    @default(0)
+  couponCode     String?
+  shippingCost   Float?
+  total          Float
+  status         String   @default("PENDIENTE")
+  createdAt      DateTime @default(now())
+}
+
+model CustomOrder {
+  id                String   @id @default(cuid())
+  garmentType       String
+  size              String
+  color             String?
+  idea              String
+  referenceImageUrl String?
+  customerName      String
+  contact           String?
+  status            String   @default("PENDIENTE")
+  createdAt         DateTime @default(now())
 }

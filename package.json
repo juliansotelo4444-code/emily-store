@@ -9,7 +9,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "server": "tsx watch server/index.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit --target ES2020 --module ESNext --moduleResolution bundler --esModuleInterop --skipLibCheck --strict server/index.ts api/index.ts prisma/seed.ts",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "db:seed": "tsx prisma/seed.ts",
