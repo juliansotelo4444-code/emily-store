@@ -42,6 +42,9 @@ export interface StoreConfigRecord {
   tiktokUrl: string | null;
   spotifyUrl: string | null;
   sizeGuide: string | null;
+  shippingLocalPrice: number;
+  shippingNationalPrice: number;
+  freeShippingThreshold: number;
 }
 
 export interface CarouselSlideRecord {
@@ -147,6 +150,9 @@ export const DEFAULT_CONFIG: StoreConfigRecord = {
   tiktokUrl: null,
   spotifyUrl: null,
   sizeGuide: null,
+  shippingLocalPrice: 7000,
+  shippingNationalPrice: 7000,
+  freeShippingThreshold: 40000,
 };
 
 export const DEFAULT_SLIDES: CarouselSlideRecord[] = [

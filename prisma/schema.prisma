@@ -22,6 +22,9 @@ model StoreConfig {
   tiktokUrl     String?
   spotifyUrl    String?
   sizeGuide     String?
+  shippingLocalPrice    Float @default(7000)
+  shippingNationalPrice Float @default(7000)
+  freeShippingThreshold Float @default(40000)
   updatedAt     DateTime @updatedAt
 }
 

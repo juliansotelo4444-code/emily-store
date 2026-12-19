@@ -16,6 +16,9 @@ export interface StoreConfig {
   tiktokUrl?: string | null;
   spotifyUrl?: string | null;
   sizeGuide?: string | null;
+  shippingLocalPrice?: number;
+  shippingNationalPrice?: number;
+  freeShippingThreshold?: number;
 }
 
 export interface CarouselSlide {

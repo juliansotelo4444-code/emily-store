@@ -948,6 +948,40 @@ router.put('/admin/config', requireAdminPin, async (req, res, next) => {
       }
     }
 
+    if (body.shippingLocalPrice !== undefined) {
+      const parsed = parseNonNegativeNumber(body.shippingLocalPrice);
+      if (parsed === null || parsed > 10_000_000) {
+        res.status(400).json({
+          error: 'El precio de envío local debe ser un número válido (>= 0).',
+        });
+        return;
+      }
+      payload.shippingLocalPrice = parsed;
+    }
+
+    if (body.shippingNationalPrice !== undefined) {
+      const parsed = parseNonNegativeNumber(body.shippingNationalPrice);
+      if (parsed === null || parsed > 10_000_000) {
+        res.status(400).json({
+          error:
+            'El precio de envío nacional debe ser un número válido (>= 0).',
+        });
+        return;
+      }
+      payload.shippingNationalPrice = parsed;
+    }
+
+    if (body.freeShippingThreshold !== undefined) {
+      const parsed = parseNonNegativeNumber(body.freeShippingThreshold);
+      if (parsed === null || parsed > 10_000_000) {
+        res.status(400).json({
+          error: 'El mínimo para envío gratis debe ser un número válido (>= 0).',
+        });
+        return;
+      }
+      payload.freeShippingThreshold = parsed;
+    }
+
     if (Object.keys(payload).length === 0) {
       res.status(400).json({ error: 'No se enviaron campos válidos para actualizar.' });
       return;

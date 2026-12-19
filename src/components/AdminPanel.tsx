@@ -14,6 +14,7 @@ import {
   Share2,
   Tag,
   Trash2,
+  Truck,
   Upload,
   X,
 } from 'lucide-react';
@@ -87,6 +88,15 @@ export function AdminPanel({
   );
   const [isSavingConfig, setIsSavingConfig] = useState<boolean>(false);
   const [savingThemeId, setSavingThemeId] = useState<StoreThemeId | null>(null);
+  const [shippingLocalDraft, setShippingLocalDraft] = useState<string>(
+    String(config.shippingLocalPrice ?? 7000)
+  );
+  const [shippingNationalDraft, setShippingNationalDraft] = useState<string>(
+    String(config.shippingNationalPrice ?? 7000)
+  );
+  const [freeShippingThresholdDraft, setFreeShippingThresholdDraft] =
+    useState<string>(String(config.freeShippingThreshold ?? 40000));
+  const [isSavingShipping, setIsSavingShipping] = useState<boolean>(false);
 
   const [instagramDraft, setInstagramDraft] = useState<string>(
     config.instagramUrl || ''
@@ -187,6 +197,9 @@ export function AdminPanel({
     setTiktokDraft(config.tiktokUrl || '');
     setSpotifyDraft(config.spotifyUrl || '');
     setSizeGuideDraft(config.sizeGuide || '');
+    setShippingLocalDraft(String(config.shippingLocalPrice ?? 7000));
+    setShippingNationalDraft(String(config.shippingNationalPrice ?? 7000));
+    setFreeShippingThresholdDraft(String(config.freeShippingThreshold ?? 40000));
   }, [config]);
 
   useEffect(() => {
@@ -279,6 +292,43 @@ export function AdminPanel({
       onApiError(err, 'No se pudo guardar la configuración.');
     } finally {
       setIsSavingConfig(false);
+    }
+  };
+
+  const handleSaveShipping = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const localPrice = Number(shippingLocalDraft);
+    const nationalPrice = Number(shippingNationalDraft);
+    const freeThreshold = Number(freeShippingThresholdDraft);
+
+    if (
+      shippingLocalDraft.trim() === '' ||
+      shippingNationalDraft.trim() === '' ||
+      freeShippingThresholdDraft.trim() === '' ||
+      !Number.isFinite(localPrice) ||
+      !Number.isFinite(nationalPrice) ||
+      !Number.isFinite(freeThreshold) ||
+      localPrice < 0 ||
+      nationalPrice < 0 ||
+      freeThreshold < 0
+    ) {
+      onToast('Ingresá montos válidos iguales o mayores a 0.', 'error');
+      return;
+    }
+
+    setIsSavingShipping(true);
+    try {
+      const updated = await updateStoreConfig(adminPin, {
+        shippingLocalPrice: localPrice,
+        shippingNationalPrice: nationalPrice,
+        freeShippingThreshold: freeThreshold,
+      });
+      onConfigUpdated(updated);
+      onToast('Precios de envío actualizados.');
+    } catch (err) {
+      onApiError(err, 'No se pudieron guardar los precios de envío.');
+    } finally {
+      setIsSavingShipping(false);
     }
   };
 
@@ -860,6 +910,84 @@ export function AdminPanel({
             >
               {isSavingConfig && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Guardar configuración
+            </button>
+          </div>
+        </form>
+      </section>
+
+      {/* Precios de Envío */}
+      <section className="bg-th-card border border-th-accent/35 rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Truck className="w-4 h-4 text-th-accent" />
+            <h3 className="text-sm font-bold tracking-wider uppercase text-white">
+              Precios de Envío
+            </h3>
+          </div>
+          <span className="text-[11px] text-th-muted">
+            Se aplican en el calculador del carrito
+          </span>
+        </div>
+
+        <form onSubmit={handleSaveShipping} className="space-y-3">
+          <div className="grid sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-[11px] text-th-muted mb-1">
+                Envío local (Merlo / CP 1700–1799)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="100"
+                required
+                value={shippingLocalDraft}
+                onChange={(e) => setShippingLocalDraft(e.target.value)}
+                placeholder="7000"
+                className="w-full bg-th-bg border border-th-accent/30 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-th-accent"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] text-th-muted mb-1">
+                Envío resto del país ($)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="100"
+                required
+                value={shippingNationalDraft}
+                onChange={(e) => setShippingNationalDraft(e.target.value)}
+                placeholder="7000"
+                className="w-full bg-th-bg border border-th-accent/30 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-th-accent"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] text-th-muted mb-1">
+                Envío gratis desde ($, 0 = sin gratis)
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="500"
+                required
+                value={freeShippingThresholdDraft}
+                onChange={(e) => setFreeShippingThresholdDraft(e.target.value)}
+                placeholder="40000"
+                className="w-full bg-th-bg border border-th-accent/30 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-th-accent"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={isSavingShipping}
+              className="px-5 py-2 rounded-lg bg-th-accent hover:bg-th-glow disabled:opacity-60 text-th-bg font-bold text-xs tracking-wider uppercase flex items-center gap-1.5 transition"
+            >
+              {isSavingShipping && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              Guardar precios de envío
             </button>
           </div>
         </form>

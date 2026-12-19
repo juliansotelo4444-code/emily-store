@@ -52,6 +52,9 @@ export interface UpdateConfigInput {
   tiktokUrl?: string | null;
   spotifyUrl?: string | null;
   sizeGuide?: string | null;
+  shippingLocalPrice?: number;
+  shippingNationalPrice?: number;
+  freeShippingThreshold?: number;
 }
 
 export interface CreateSlideInput {
@@ -397,6 +400,9 @@ export async function getStoreData(): Promise<StoreDataPayload> {
           tiktokUrl: DEFAULT_CONFIG.tiktokUrl,
           spotifyUrl: DEFAULT_CONFIG.spotifyUrl,
           sizeGuide: DEFAULT_CONFIG.sizeGuide,
+          shippingLocalPrice: DEFAULT_CONFIG.shippingLocalPrice,
+          shippingNationalPrice: DEFAULT_CONFIG.shippingNationalPrice,
+          freeShippingThreshold: DEFAULT_CONFIG.freeShippingThreshold,
         },
       }),
       prisma.carouselSlide.findMany({ orderBy: { order: 'asc' } }),
@@ -450,6 +456,12 @@ export async function updateConfig(
   if (input.tiktokUrl !== undefined) dataToUpdate.tiktokUrl = input.tiktokUrl;
   if (input.spotifyUrl !== undefined) dataToUpdate.spotifyUrl = input.spotifyUrl;
   if (input.sizeGuide !== undefined) dataToUpdate.sizeGuide = input.sizeGuide;
+  if (input.shippingLocalPrice !== undefined)
+    dataToUpdate.shippingLocalPrice = input.shippingLocalPrice;
+  if (input.shippingNationalPrice !== undefined)
+    dataToUpdate.shippingNationalPrice = input.shippingNationalPrice;
+  if (input.freeShippingThreshold !== undefined)
+    dataToUpdate.freeShippingThreshold = input.freeShippingThreshold;
 
   if (getStorageMode() === 'postgres') {
     const prisma = getPrismaClient();
@@ -473,6 +485,12 @@ export async function updateConfig(
         tiktokUrl: input.tiktokUrl ?? DEFAULT_CONFIG.tiktokUrl,
         spotifyUrl: input.spotifyUrl ?? DEFAULT_CONFIG.spotifyUrl,
         sizeGuide: input.sizeGuide ?? DEFAULT_CONFIG.sizeGuide,
+        shippingLocalPrice:
+          input.shippingLocalPrice ?? DEFAULT_CONFIG.shippingLocalPrice,
+        shippingNationalPrice:
+          input.shippingNationalPrice ?? DEFAULT_CONFIG.shippingNationalPrice,
+        freeShippingThreshold:
+          input.freeShippingThreshold ?? DEFAULT_CONFIG.freeShippingThreshold,
       },
     });
   }

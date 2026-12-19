@@ -204,7 +204,7 @@ export function CartDrawer({
                   CALCULAR
                 </button>
               </div>
-              {subtotal < freeShippingThreshold && (
+              {freeShippingThreshold > 0 && subtotal < freeShippingThreshold && (
                 <p className="text-[11px] text-th-muted/85">
                   Te faltan $
                   {(freeShippingThreshold - subtotal).toLocaleString('es-AR')}{' '}

@@ -78,6 +78,9 @@ const DEFAULT_STORE_CONFIG: StoreConfig = {
   tiktokUrl: null,
   spotifyUrl: null,
   sizeGuide: null,
+  shippingLocalPrice: 7000,
+  shippingNationalPrice: 7000,
+  freeShippingThreshold: 40000,
 };
 
 function loadInitialCart(): CartItem[] {
@@ -106,14 +109,17 @@ function loadInitialCart(): CartItem[] {
 
 function calculateShippingFee(
   cpInput: string,
-  currentSubtotal: number
+  currentSubtotal: number,
+  localPrice: number,
+  nationalPrice: number,
+  freeThreshold: number
 ): number | null {
   const trimmed = cpInput.trim();
   if (!trimmed) return null;
-  if (currentSubtotal >= FREE_SHIPPING_THRESHOLD) return 0;
+  if (freeThreshold > 0 && currentSubtotal >= freeThreshold) return 0;
   const cp = parseInt(trimmed, 10);
-  if (!Number.isNaN(cp) && cp >= 1700 && cp <= 1799) return 3500;
-  return 6800;
+  if (!Number.isNaN(cp) && cp >= 1700 && cp <= 1799) return localPrice;
+  return nationalPrice;
 }
 
 interface ToastState {
@@ -455,10 +461,28 @@ export default function App() {
     return Math.round(subtotal * (appliedCoupon.discountPercent / 100));
   }, [appliedCoupon, subtotal]);
 
+  const effectiveShippingLocalPrice = config.shippingLocalPrice ?? 7000;
+  const effectiveShippingNationalPrice = config.shippingNationalPrice ?? 7000;
+  const effectiveFreeShippingThreshold =
+    config.freeShippingThreshold ?? FREE_SHIPPING_THRESHOLD;
+
   const shippingCost = useMemo(() => {
     if (cart.length === 0 || !calculatedPostalCode) return null;
-    return calculateShippingFee(calculatedPostalCode, subtotal);
-  }, [cart.length, calculatedPostalCode, subtotal]);
+    return calculateShippingFee(
+      calculatedPostalCode,
+      subtotal,
+      effectiveShippingLocalPrice,
+      effectiveShippingNationalPrice,
+      effectiveFreeShippingThreshold
+    );
+  }, [
+    cart.length,
+    calculatedPostalCode,
+    subtotal,
+    effectiveShippingLocalPrice,
+    effectiveShippingNationalPrice,
+    effectiveFreeShippingThreshold,
+  ]);
 
   const handlePostalCodeChange = (value: string) => {
     setPostalCode(value);
@@ -1190,7 +1214,7 @@ export default function App() {
         shippingCost={shippingCost}
         subtotal={subtotal}
         discountAmount={discountAmount}
-        freeShippingThreshold={FREE_SHIPPING_THRESHOLD}
+        freeShippingThreshold={effectiveFreeShippingThreshold}
         hasActiveCoupons={hasActiveCoupons}
         appliedCoupon={appliedCoupon}
         isValidatingCoupon={isValidatingCoupon}
